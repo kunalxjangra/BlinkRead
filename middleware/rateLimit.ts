@@ -10,7 +10,7 @@ const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisTo
 
 const createLimiter = redis ? new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(50, '1 h'),
+  limiter: Ratelimit.slidingWindow(500, '1 h'),
 }) : null;
 
 const getLimiter = redis ? new Ratelimit({

@@ -285,11 +285,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (snap.empty) return res.status(404).json({ error: 'NOT_FOUND' });
 
-      await snap.docs[0].ref.update({
-        isDeleted: true,
-        deletedAt: new Date().toISOString(),
-        deletedBy: 'user',
-      });
+      if (req.query.hard === 'true') {
+        // Completely destroy the incomplete vault (used for cancelled uploads)
+        await db.recursiveDelete(snap.docs[0].ref);
+      } else {
+        // Soft delete (used for manual "Self Delete")
+        await snap.docs[0].ref.update({
+          isDeleted: true,
+          deletedAt: new Date().toISOString(),
+          deletedBy: 'user',
+        });
+      }
 
       return res.status(200).json({ success: true });
     } catch (error: any) {

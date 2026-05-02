@@ -180,17 +180,25 @@ export default function AdminPage() {
   const [restoringSession, setRestoringSession] = useState(true);
   const loginCardRef = useMouseGlow();
 
-  const fetchSecrets = useCallback(async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setLoading(true);
-    setError('');
+  const fetchSecrets = useCallback(async (e?: React.FormEvent | boolean) => {
+    const isBackground = typeof e === 'boolean' ? e : false;
+    if (typeof e !== 'boolean' && e) e.preventDefault();
+    if (!isBackground) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const headers: Record<string, string> = { 'x-admin-secret': adminKey };
       if (totpToken.trim()) headers['x-totp-token'] = totpToken.trim();
       const res = await fetch('/api/secret', { method: 'GET', headers });
       const data = await res.json();
       if (!res.ok) {
-        if (data.error === 'TOTP_REQUIRED') { setTotpRequired(true); setTotpChecked(true); setError('2FA code required.'); return; }
+        if (data.error === 'TOTP_REQUIRED') {
+          setTotpRequired(true);
+          setTotpChecked(true);
+          if (!isBackground) setError('2FA code required.');
+          return;
+        }
         if (res.status === 401) { setIsAuthorized(false); sessionStorage.removeItem('_bra'); }
         throw new Error(data.error === 'Unauthorized' ? 'Invalid admin key' : (data.error || 'Failed'));
       }
@@ -201,8 +209,11 @@ export default function AdminPage() {
       setIsAuthorized(true);
       // Persist session
       sessionStorage.setItem('_bra', btoa(JSON.stringify({ k: adminKey, t: totpToken })));
-    } catch (err: any) { setError(err.message); }
-    finally { setLoading(false); }
+    } catch (err: any) {
+      if (!isBackground) setError(err.message);
+    } finally {
+      if (!isBackground) setLoading(false);
+    }
   }, [adminKey, totpToken]);
 
   // Restore session on mount
@@ -247,6 +258,8 @@ export default function AdminPage() {
     }
   }, [restoringSession, adminKey, totpToken]);
 
+
+
   const handleDelete = async (codes: string[]) => {
     setDeleteLoading(true);
     try {
@@ -280,6 +293,9 @@ export default function AdminPage() {
       setSelectedCodes(new Set());
       setDeleteModal(null);
       setToast(`${codes.length} vault${codes.length > 1 ? 's' : ''} permanently deleted`);
+      
+      // Refresh the real data from the server silently
+      fetchSecrets(true);
     } catch (err: any) { setError(err.message); }
     finally { setDeleteLoading(false); }
   };

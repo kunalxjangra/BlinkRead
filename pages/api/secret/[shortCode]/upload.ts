@@ -24,8 +24,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const allowed = await rateLimit(req, res, 'create');
-  if (!allowed) return;
+  // Removed rateLimit('create') here because each chunk was consuming the 50/hour quota.
+  // The upload endpoint is already protected by the cryptographic x-upload-token.
 
   const { shortCode } = req.query;
   if (typeof shortCode !== 'string') return res.status(400).json({ error: 'Invalid request' });

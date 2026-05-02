@@ -59,7 +59,7 @@ export default function SecretForm() {
   const [result, setResult] = useState<{ shortCode: string; deleteToken: string } | null>(null);
 
   // Abort controller for cancelling uploads
-  const abortRef = useRef<{ xhr?: XMLHttpRequest; controller?: AbortController; cancelled: boolean }>({ cancelled: false });
+  const abortRef = useRef<{ xhr?: XMLHttpRequest; controller?: AbortController; cancelled: boolean; shortCode?: string; deleteToken?: string }>({ cancelled: false });
 
   const cancelUpload = () => {
     abortRef.current.cancelled = true;
@@ -69,6 +69,17 @@ export default function SecretForm() {
     if (abortRef.current.controller) {
       abortRef.current.controller.abort();
     }
+    
+    // Wipe the incomplete vault from the server if it was partially created
+    if (abortRef.current.shortCode && abortRef.current.deleteToken) {
+      fetch(`/api/secret/${abortRef.current.shortCode}?hard=true`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${abortRef.current.deleteToken}`
+        }
+      }).catch(() => {}); // Fire and forget
+    }
+
     setLoading(false);
     setUploadProgress(0);
     setUploadStage('');
@@ -264,6 +275,9 @@ export default function SecretForm() {
       const MAX_COLLISION_RETRIES = 5;
       let shortCode = generateShortCode();
       const rawDeleteToken = generateDeleteToken();
+      
+      abortRef.current.shortCode = shortCode;
+      abortRef.current.deleteToken = rawDeleteToken;
 
       const actualKey = crypto.getRandomValues(new Uint8Array(32));
 
@@ -357,6 +371,7 @@ export default function SecretForm() {
             }
             // Generate a fresh shortCode and retry
             shortCode = generateShortCode();
+            abortRef.current.shortCode = shortCode;
             return; // continue while loop
           }
           throw err; // re-throw non-collision errors
@@ -444,7 +459,11 @@ export default function SecretForm() {
       }
       setResult({ shortCode, deleteToken: rawDeleteToken });
     } catch (err: any) {
-      setError(err.message);
+      if (err.name === 'AbortError' || abortRef.current.cancelled) {
+        setError('Upload cancelled.');
+      } else {
+        setError(err.message || 'An error occurred during upload.');
+      }
     } finally {
       setLoading(false);
     }
