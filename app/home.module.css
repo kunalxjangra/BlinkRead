@@ -1,0 +1,30 @@
+.homeContainer {
+  width: 100%;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 10;
+}
+
+.buttonGroup {
+  display: flex;
+  flex-direction: row;
+  gap: 2rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 40rem;
+  padding: 0 2rem;
+  animation: fadeInUp 1s ease-out 0.4s both;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .buttonGroup {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+}
