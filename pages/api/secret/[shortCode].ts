@@ -256,8 +256,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return;
 
     } catch (error: any) {
+      console.error('SECRET_GET_ERROR:', error);
       if (error.message === 'NOT_FOUND') return res.status(404).json({ error: 'NOT_FOUND' });
-      return res.status(500).json({ error: 'Internal server error' });
+      return res.status(500).json({ error: 'Internal server error', detail: error.message });
     }
 
   // ─── DELETE: User self-delete with token ─────────────────────────────────
